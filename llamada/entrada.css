@@ -1,0 +1,788 @@
+/* =====================================================================
+ * IPUE.LIVE - Tema morado oscuro (identico en estructura a SMIX Call)
+ * 100% ASCII puro para evitar simbolos raros en cualquier servidor.
+ * Cubre las 3 etapas con selectores REALES de VDO.Ninja v30.1 / v30.2:
+ *   1. Invitacion (#lv-welcome-overlay)
+ *   2. Camara y microfono (body.lv-stage-precall -> #container-3, #gowebcam,
+ *      #videoMenu, #audioMenu, #headphonesDiv)
+ *   3. En llamada (body.lv-in-call -> #controlButtons flotando sobre el dock)
+ * ===================================================================== */
+
+:root {
+  --lv-bg: #0b0d11;
+  --lv-surface: #13161c;
+  --lv-surface-2: #0d1017;
+  --lv-border-soft: rgba(139, 92, 246, 0.44);
+  --lv-border-strong: rgba(196, 181, 253, 0.72);
+  --lv-text: #f4f4f5;
+  --lv-text-muted: #a1a1aa;
+  --lv-violet-700: #6d28d9;
+  --lv-violet-600: #7c3aed;
+  --lv-violet-500: #8b5cf6;
+  --lv-violet-400: #a78bfa;
+  --lv-violet-200: #ddd6fe;
+  --lv-dock-h: 145px;
+  --lv-font: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* Fondo oscuro total en modo invitado (elimina cualquier fondo blanco en PC o movil) */
+html.lv-guest-mode,
+html.lv-guest-mode body,
+html.lv-guest-mode body.whitetheme,
+html.lv-guest-mode #main,
+html.lv-guest-mode #container-3,
+html.lv-guest-mode #container-3.card,
+html.lv-guest-mode #add_camera_inner,
+html.lv-guest-mode .container-inner,
+html.lv-guest-mode .card,
+html.lv-guest-mode #video-container,
+html.lv-guest-mode #stage,
+html.lv-guest-mode #gridlayout,
+html.lv-guest-mode #videogrid {
+  background: #0b0d11 !important;
+  background-color: #0b0d11 !important;
+  color: #f4f4f5 !important;
+  font-family: var(--lv-font) !important;
+  box-shadow: none !important;
+  border: none !important;
+}
+
+/* Ocultar cabecera nativa de VDO.Ninja y titulo "Share your Camera" */
+html.lv-guest-mode #header,
+html.lv-guest-mode #head,
+html.lv-guest-mode #add_camera,
+html.lv-guest-mode #consentWarning,
+html.lv-guest-mode .guest-tips,
+html.lv-guest-mode .guest-tip-list {
+  display: none !important;
+}
+
+/* Pantalla 2: Camara y microfono (espacio arriba y abajo para no tapar nada) */
+html.lv-guest-mode body.lv-stage-precall {
+  padding-top: 56px !important;
+  padding-bottom: calc(var(--lv-dock-h, 145px) + 28px) !important;
+  overflow-y: auto !important;
+  min-height: 100vh !important;
+  min-height: 100dvh !important;
+}
+
+html.lv-guest-mode body.lv-stage-precall #container-3 {
+  width: 100% !important;
+  max-width: 480px !important;
+  margin: 0 auto !important;
+  padding: 6px 12px 24px !important;
+  height: auto !important;
+  min-height: auto !important;
+  overflow: visible !important;
+  display: block !important;
+}
+
+html.lv-guest-mode body.lv-stage-precall #add_camera_inner {
+  width: 100% !important;
+  padding: 8px 0 12px !important;
+  margin: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 10px !important;
+}
+
+html.lv-guest-mode body.lv-stage-precall #previewWebcam {
+  width: 100% !important;
+  max-width: 340px !important;
+  max-height: 240px !important;
+  border-radius: 14px !important;
+  background: #13161c !important;
+  border: 1px solid rgba(139, 92, 246, 0.35) !important;
+  object-fit: cover !important;
+  margin: 0 auto !important;
+}
+
+/* Boton START / COMENZAR / Waiting for Camera - ancho completo morado */
+html.lv-guest-mode #gowebcam,
+html.lv-guest-mode #startButton,
+html.lv-guest-mode button#gobutton,
+html.lv-guest-mode #joinRoomBtn,
+html.lv-guest-mode button.btn-success,
+html.lv-guest-mode #getPermissions {
+  width: 100% !important;
+  max-width: 430px !important;
+  min-height: 48px !important;
+  padding: 12px 20px !important;
+  margin: 4px auto !important;
+  background: linear-gradient(135deg, #7c3aed, #8b5cf6) !important;
+  background-color: #7c3aed !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(196, 181, 253, 0.78) !important;
+  border-radius: 12px !important;
+  font-family: var(--lv-font) !important;
+  font-size: 16px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase !important;
+  box-shadow: 0 8px 22px rgba(124, 58, 237, 0.36) !important;
+  cursor: pointer !important;
+}
+
+html.lv-guest-mode #gowebcam[disabled] {
+  opacity: 0.85 !important;
+  filter: saturate(0.85) !important;
+  text-transform: none !important;
+  font-size: 14.5px !important;
+}
+
+html.lv-guest-mode #gowebcam *,
+html.lv-guest-mode #getPermissions * {
+  color: #ffffff !important;
+}
+
+/* Tarjetas de camara, microfono y salida de audio (cero cajas blancas) */
+html.lv-guest-mode #videoMenu,
+html.lv-guest-mode #audioMenu,
+html.lv-guest-mode #headphonesDiv,
+html.lv-guest-mode #headphonesDiv2,
+html.lv-guest-mode #videoSettings,
+html.lv-guest-mode #audioMenu2,
+html.lv-guest-mode #videoMenu2,
+html.lv-guest-mode .videoMenu,
+html.lv-guest-mode .audioMenu,
+html.lv-guest-mode #audioMenu.form-group,
+html.lv-guest-mode .cameraTip {
+  width: 100% !important;
+  max-width: 430px !important;
+  box-sizing: border-box !important;
+  background: #13161c !important;
+  background-color: #13161c !important;
+  border: 1px solid rgba(139, 92, 246, 0.42) !important;
+  border-radius: 12px !important;
+  padding: 12px 14px !important;
+  margin: 0 auto !important;
+  color: #f4f4f5 !important;
+  box-shadow: none !important;
+  text-align: left !important;
+}
+
+html.lv-guest-mode #videoMenu .title,
+html.lv-guest-mode #audioMenu .title,
+html.lv-guest-mode #headphonesDiv .title,
+html.lv-guest-mode #headphonesDiv2 .title,
+html.lv-guest-mode .audioMenu .title,
+html.lv-guest-mode .videoMenu .title,
+html.lv-guest-mode #audioMenu label,
+html.lv-guest-mode #videoMenu label,
+html.lv-guest-mode #headphonesDiv label,
+html.lv-guest-mode #videoSettings label,
+html.lv-guest-mode #videoMenu span,
+html.lv-guest-mode #audioMenu span,
+html.lv-guest-mode #headphonesDiv span,
+html.lv-guest-mode #videoSettings span {
+  color: #f4f4f5 !important;
+  background: transparent !important;
+  font-family: var(--lv-font) !important;
+}
+
+html.lv-guest-mode #videoMenu .title,
+html.lv-guest-mode #audioMenu .title,
+html.lv-guest-mode #headphonesDiv .title,
+html.lv-guest-mode #headphonesDiv2 .title {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  margin-bottom: 8px !important;
+}
+
+html.lv-guest-mode #videoMenu select,
+html.lv-guest-mode #audioMenu select,
+html.lv-guest-mode #headphonesDiv select,
+html.lv-guest-mode #headphonesDiv2 select,
+html.lv-guest-mode #videoSourceSelect,
+html.lv-guest-mode #outputSource,
+html.lv-guest-mode #outputSourceScreenshare,
+html.lv-guest-mode #audioSource,
+html.lv-guest-mode #videosource,
+html.lv-guest-mode body.lv-stage-precall select,
+html.lv-guest-mode body.lv-in-call select {
+  width: 100% !important;
+  min-height: 40px !important;
+  padding: 6px 12px !important;
+  box-sizing: border-box !important;
+  background: #0d1017 !important;
+  background-color: #0d1017 !important;
+  color: #f4f4f5 !important;
+  border: 1px solid rgba(139, 92, 246, 0.45) !important;
+  border-radius: 9px !important;
+  font-family: var(--lv-font) !important;
+  font-size: 13px !important;
+}
+
+html.lv-guest-mode #videoMenu select option,
+html.lv-guest-mode #audioMenu select option,
+html.lv-guest-mode #headphonesDiv select option,
+html.lv-guest-mode body.lv-stage-precall select option,
+html.lv-guest-mode body.lv-in-call select option {
+  background-color: #0d1017 !important;
+  color: #f4f4f5 !important;
+}
+
+html.lv-guest-mode #videoMenu > span {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+}
+
+html.lv-guest-mode #gear_webcam {
+  color: #ddd6fe !important;
+  padding: 6px !important;
+  cursor: pointer !important;
+  flex-shrink: 0 !important;
+}
+
+html.lv-guest-mode #audioMenu ul,
+html.lv-guest-mode #audioMenu li {
+  background: #0d1017 !important;
+  color: #f4f4f5 !important;
+  border-color: rgba(139, 92, 246, 0.35) !important;
+  border-radius: 9px !important;
+}
+
+html.lv-guest-mode .testtonebutton {
+  margin-left: auto !important;
+  padding: 4px 12px !important;
+  border-radius: 8px !important;
+  background: rgba(124, 58, 237, 0.24) !important;
+  border: 1px solid rgba(167, 139, 250, 0.65) !important;
+  color: #ddd6fe !important;
+  font-family: var(--lv-font) !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+}
+
+/* Pantalla 3: En llamada - barra real de 6 botones siempre visible arriba del dock */
+html.lv-guest-mode body.lv-in-call {
+  padding-top: 54px !important;
+  padding-bottom: calc(var(--lv-dock-h, 170px) + 74px) !important;
+  overflow: hidden !important;
+}
+
+html.lv-guest-mode body.lv-in-call #controlButtons,
+html.lv-guest-mode body.lv-in-call #controls {
+  position: fixed !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: calc(var(--lv-dock-h, 170px) + 12px) !important;
+  top: auto !important;
+  z-index: 2147483460 !important;
+  width: 100% !important;
+  display: flex !important;
+  justify-content: center !important;
+  pointer-events: none !important;
+  background: transparent !important;
+}
+
+html.lv-guest-mode body.lv-in-call #controlButtons #subControlButtons,
+html.lv-guest-mode body.lv-in-call #subControlButtons {
+  pointer-events: auto !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 7px 10px !important;
+  border-radius: 14px !important;
+  background: rgba(19, 22, 28, 0.94) !important;
+  border: 1px solid rgba(139, 92, 246, 0.4) !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65) !important;
+  backdrop-filter: blur(10px) !important;
+}
+
+/* Reset estricto de los elementos propios de IPUE.LIVE */
+#lv-welcome-overlay,
+#lv-welcome-overlay *,
+#lv-topbar-fixed,
+#lv-topbar-fixed *,
+#lv-incall-dock,
+#lv-incall-dock *,
+#lv-tally-banner,
+.lv-preview-stage,
+.lv-preview-stage * {
+  box-sizing: border-box !important;
+  font-family: var(--lv-font) !important;
+}
+
+.lv-hidden {
+  display: none !important;
+}
+
+#lv-welcome-overlay {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  z-index: 2147483640 !important;
+  background:
+    radial-gradient(circle at 18% 0%, rgba(124, 58, 237, 0.28), transparent 48%),
+    radial-gradient(circle at 86% 96%, rgba(109, 40, 217, 0.24), transparent 46%),
+    #0b0d11 !important;
+  color: #f4f4f5 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+  padding: 14px 14px 28px !important;
+  margin: 0 !important;
+  text-align: left !important;
+}
+
+#lv-topbar-fixed {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  z-index: 2147483500 !important;
+  background: rgba(11, 13, 17, 0.96) !important;
+  border-bottom: 1px solid rgba(139, 92, 246, 0.3) !important;
+  backdrop-filter: blur(10px) !important;
+  display: flex !important;
+  justify-content: center !important;
+  padding: 0 12px !important;
+}
+
+#lv-welcome-overlay .lv-topbar,
+#lv-topbar-fixed .lv-topbar,
+.lv-preview-stage .lv-topbar {
+  width: 100% !important;
+  max-width: 460px !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  padding: 10px 2px !important;
+  margin: 0 !important;
+  background: transparent !important;
+  border: none !important;
+}
+
+.lv-brand {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 9px !important;
+  font-weight: 700 !important;
+  font-size: 15px !important;
+  line-height: 1 !important;
+  color: #f4f4f5 !important;
+  margin: 0 !important;
+}
+
+.lv-brand-badge {
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  border-radius: 9px !important;
+  background: linear-gradient(135deg, #7c3aed, #8b5cf6) !important;
+  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.45) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  color: #ffffff !important;
+  font-size: 12px !important;
+}
+
+.lv-status-pill {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 6px 12px !important;
+  border-radius: 999px !important;
+  background: rgba(124, 58, 237, 0.2) !important;
+  border: 1px solid rgba(139, 92, 246, 0.46) !important;
+  color: #ddd6fe !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  white-space: nowrap !important;
+}
+
+.lv-status-pill.lv-pill-solid {
+  background: linear-gradient(135deg, #7c3aed, #8b5cf6) !important;
+  border-color: #c4b5fd !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  box-shadow: 0 4px 16px rgba(124, 58, 237, 0.42) !important;
+}
+
+.lv-status-dot {
+  width: 7px !important;
+  height: 7px !important;
+  min-width: 7px !important;
+  border-radius: 999px !important;
+  background: #a78bfa !important;
+  display: inline-block !important;
+}
+
+.lv-status-dot.lv-dot-live {
+  background: #fb7185 !important;
+  box-shadow: 0 0 0 2px rgba(251, 113, 133, 0.35) !important;
+}
+
+.lv-card {
+  width: 100% !important;
+  max-width: 460px !important;
+  background: #13161c !important;
+  border: 1px solid rgba(139, 92, 246, 0.42) !important;
+  border-radius: 20px !important;
+  padding: 22px 20px !important;
+  margin: 0 !important;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55) !important;
+  text-align: left !important;
+}
+
+.lv-eyebrow {
+  display: block !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.09em !important;
+  color: #a78bfa !important;
+  margin: 0 0 8px 0 !important;
+}
+
+.lv-title {
+  display: block !important;
+  font-size: 22px !important;
+  line-height: 1.24 !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.02em !important;
+  margin: 0 0 18px 0 !important;
+  color: #ffffff !important;
+}
+
+.lv-subtitle {
+  display: block !important;
+  font-size: 13px !important;
+  line-height: 1.48 !important;
+  color: #a1a1aa !important;
+  margin: -8px 0 16px 0 !important;
+}
+
+.lv-steps {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 14px !important;
+  margin: 0 0 18px 0 !important;
+  padding: 0 !important;
+  list-style: none !important;
+}
+
+.lv-step {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: flex-start !important;
+  gap: 12px !important;
+  padding: 0 0 14px 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  list-style: none !important;
+}
+
+.lv-step::marker {
+  content: '' !important;
+  display: none !important;
+}
+
+.lv-step:last-child {
+  border-bottom: none !important;
+  padding-bottom: 0 !important;
+}
+
+.lv-step-num {
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  border-radius: 999px !important;
+  background: rgba(124, 58, 237, 0.24) !important;
+  border: 1px solid rgba(167, 139, 250, 0.68) !important;
+  color: #ddd6fe !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-shrink: 0 !important;
+  margin-top: 2px !important;
+}
+
+.lv-step-title {
+  display: block !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  color: #ffffff !important;
+  margin: 0 0 3px 0 !important;
+}
+
+.lv-step-desc {
+  display: block !important;
+  font-size: 12.5px !important;
+  line-height: 1.45 !important;
+  color: #a1a1aa !important;
+  margin: 0 !important;
+}
+
+.lv-notice {
+  display: block !important;
+  background: #0d1017 !important;
+  border: 1px solid rgba(139, 92, 246, 0.36) !important;
+  border-radius: 12px !important;
+  padding: 12px 14px !important;
+  font-size: 12px !important;
+  line-height: 1.48 !important;
+  color: #e4e4e7 !important;
+  margin: 0 0 16px 0 !important;
+}
+
+.lv-cta {
+  display: block !important;
+  width: 100% !important;
+  height: 48px !important;
+  border-radius: 13px !important;
+  border: 1px solid rgba(196, 181, 253, 0.72) !important;
+  background: linear-gradient(135deg, #7c3aed, #8b5cf6) !important;
+  color: #ffffff !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  margin: 0 !important;
+  padding: 0 16px !important;
+  box-shadow: 0 10px 26px rgba(124, 58, 237, 0.42) !important;
+}
+
+.lv-hint {
+  display: block !important;
+  margin: 12px 0 0 0 !important;
+  font-size: 11.5px !important;
+  line-height: 1.45 !important;
+  color: #a1a1aa !important;
+  text-align: center !important;
+}
+
+#lv-incall-dock {
+  position: fixed !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  z-index: 2147483400 !important;
+  background: rgba(11, 13, 17, 0.96) !important;
+  border-top: 1px solid rgba(139, 92, 246, 0.34) !important;
+  padding: 8px 14px 10px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  backdrop-filter: blur(10px) !important;
+}
+
+#lv-incall-dock.lv-compact .lv-incall-only {
+  display: none !important;
+}
+
+.lv-dock-inner {
+  width: 100% !important;
+  max-width: 460px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+}
+
+.lv-headset-note {
+  display: block !important;
+  margin: 0 !important;
+  font-size: 11.5px !important;
+  line-height: 1.35 !important;
+  color: #d4d4d8 !important;
+}
+
+.lv-state-pills {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+}
+
+.lv-state-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 6px 13px !important;
+  margin: 0 !important;
+  border-radius: 999px !important;
+  background: rgba(124, 58, 237, 0.2) !important;
+  border: 1px solid #a78bfa !important;
+  color: #ddd6fe !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+}
+
+.lv-state-pill.lv-off {
+  background: rgba(39, 39, 42, 0.72) !important;
+  border-color: #52525b !important;
+  color: #a1a1aa !important;
+}
+
+.lv-state-caption {
+  display: block !important;
+  margin: 0 !important;
+  text-align: center !important;
+  font-size: 10.5px !important;
+  color: #a1a1aa !important;
+}
+
+.lv-fullscreen-wide {
+  display: block !important;
+  width: 100% !important;
+  height: 36px !important;
+  margin: 0 !important;
+  padding: 0 12px !important;
+  border-radius: 10px !important;
+  background: #13161c !important;
+  border: 1px solid rgba(139, 92, 246, 0.42) !important;
+  color: #ffffff !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+}
+
+#lv-tally-banner {
+  position: fixed !important;
+  top: 56px !important;
+  left: 12px !important;
+  z-index: 2147483450 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  padding: 6px 12px !important;
+  border-radius: 999px !important;
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  background: rgba(19, 22, 28, 0.94) !important;
+  border: 1px solid rgba(139, 92, 246, 0.45) !important;
+  color: #ddd6fe !important;
+  backdrop-filter: blur(8px) !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45) !important;
+  pointer-events: none !important;
+}
+
+#lv-tally-banner.lv-preview {
+  background: rgba(6, 78, 59, 0.94) !important;
+  border-color: #34d399 !important;
+  color: #ecfdf5 !important;
+}
+
+#lv-tally-banner.lv-live {
+  background: rgba(225, 29, 72, 0.96) !important;
+  border-color: #fda4af !important;
+  color: #ffffff !important;
+  text-transform: uppercase !important;
+}
+
+.lv-footer {
+  display: block !important;
+  width: 100% !important;
+  max-width: 460px !important;
+  margin: 6px 0 0 0 !important;
+  padding: 6px 0 0 0 !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+  text-align: center !important;
+  font-size: 10px !important;
+  line-height: 1.4 !important;
+  color: #a1a1aa !important;
+}
+
+.lv-footer a {
+  color: #a78bfa !important;
+  text-decoration: underline !important;
+}
+
+#lv-precall-guide {
+  width: calc(100% - 24px) !important;
+  max-width: 430px !important;
+  margin: 10px auto 12px !important;
+  padding: 16px 16px 14px !important;
+  background: #13161c !important;
+  border: 1px solid rgba(139, 92, 246, 0.42) !important;
+  border-radius: 16px !important;
+  color: #f4f4f5 !important;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.48) !important;
+  text-align: left !important;
+}
+
+#lv-precall-guide .lv-guide-brand {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  color: #ddd6fe !important;
+  margin: 0 0 8px 0 !important;
+}
+
+#lv-precall-guide .lv-guide-title {
+  display: block !important;
+  font-size: 19px !important;
+  line-height: 1.24 !important;
+  font-weight: 800 !important;
+  color: #ffffff !important;
+  margin: 0 0 6px 0 !important;
+}
+
+#lv-precall-guide .lv-guide-sub {
+  display: block !important;
+  font-size: 12.5px !important;
+  line-height: 1.45 !important;
+  color: #a1a1aa !important;
+  margin: 0 0 12px 0 !important;
+}
+
+#lv-precall-guide .lv-guide-sub strong {
+  color: #c4b5fd !important;
+}
+
+#lv-precall-guide .lv-guide-box {
+  background: #0d1017 !important;
+  border: 1px solid rgba(139, 92, 246, 0.34) !important;
+  border-radius: 12px !important;
+  padding: 11px 12px !important;
+}
+
+#lv-precall-guide .lv-guide-box-title {
+  display: block !important;
+  font-size: 10.5px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+  color: #a78bfa !important;
+  margin: 0 0 6px 0 !important;
+}
+
+#lv-precall-guide ul {
+  margin: 0 !important;
+  padding-left: 16px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 5px !important;
+}
+
+#lv-precall-guide li {
+  font-size: 11.8px !important;
+  line-height: 1.42 !important;
+  color: #d4d4d8 !important;
+}
+
