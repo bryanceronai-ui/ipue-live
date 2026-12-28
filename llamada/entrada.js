@@ -16,6 +16,8 @@
   var VDO_CREDIT_URL = 'https://github.com/steveseguin/vdo.ninja';
   var currentStage = 'welcome';
   var dockObserver = null;
+  var pendingPermError = false;
+  var warnHookInstalled = false;
 
   var EMBEDDED_CSS =
     ':root{--lv-bg:#0b0d11;--lv-surface:#13161c;--lv-surface-2:#0d1017;--lv-dock-h:145px;--lv-font:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;}' +
@@ -86,7 +88,28 @@
     '#lv-precall-guide .lv-guide-box{background:#0d1017!important;border:1px solid rgba(139,92,246,.34)!important;border-radius:12px!important;padding:11px 12px!important;}' +
     '#lv-precall-guide .lv-guide-box-title{display:block!important;font-size:10.5px!important;font-weight:800!important;letter-spacing:.08em!important;text-transform:uppercase!important;color:#a78bfa!important;margin:0 0 6px!important;}' +
     '#lv-precall-guide ul{margin:0!important;padding-left:16px!important;display:flex!important;flex-direction:column!important;gap:5px!important;}' +
-    '#lv-precall-guide li{font-size:11.8px!important;line-height:1.42!important;color:#d4d4d8!important;}';
+    '#lv-precall-guide li{font-size:11.8px!important;line-height:1.42!important;color:#d4d4d8!important;}' +
+    'html.lv-guest-mode #modalBackdrop,html.lv-guest-mode .modalBackdrop{background:rgba(5,6,10,.8)!important;backdrop-filter:blur(6px)!important;}' +
+    'html.lv-guest-mode .alertModal,html.lv-guest-mode #alertModal{background:transparent!important;box-shadow:none!important;}' +
+    'html.lv-guest-mode .alertModalInner{background:#13161c!important;background-color:#13161c!important;color:#f4f4f5!important;border:1px solid rgba(139,92,246,.5)!important;border-radius:18px!important;box-shadow:0 22px 54px rgba(0,0,0,.7)!important;font-family:var(--lv-font)!important;}' +
+    'html.lv-guest-mode .alertModalMessage,html.lv-guest-mode #alertModalMessage{color:#e4e4e7!important;font-family:var(--lv-font)!important;}' +
+    'html.lv-guest-mode .alertModalInner a{color:#a78bfa!important;}' +
+    'html.lv-guest-mode .modalClose{color:#a1a1aa!important;}' +
+    'html.lv-guest-mode .modalClose:hover{color:#fff!important;}' +
+    '#lv-perm-modal,#lv-perm-modal *{box-sizing:border-box!important;font-family:var(--lv-font)!important;}' +
+    '#lv-perm-modal{position:fixed!important;inset:0!important;z-index:2147483645!important;background:rgba(5,6,10,.84)!important;backdrop-filter:blur(8px)!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:18px!important;}' +
+    '#lv-perm-modal .lv-perm-card{width:100%!important;max-width:400px!important;background:#13161c!important;border:1px solid rgba(139,92,246,.55)!important;border-radius:20px!important;padding:22px 20px 18px!important;color:#f4f4f5!important;box-shadow:0 24px 60px rgba(0,0,0,.72)!important;text-align:left!important;}' +
+    '#lv-perm-modal .lv-perm-brand{display:inline-flex!important;align-items:center!important;gap:8px!important;font-size:13px!important;font-weight:700!important;color:#ddd6fe!important;margin:0 0 10px!important;}' +
+    '#lv-perm-modal .lv-perm-title{display:block!important;font-size:19px!important;line-height:1.25!important;font-weight:800!important;color:#fff!important;margin:0 0 8px!important;}' +
+    '#lv-perm-modal .lv-perm-desc{display:block!important;font-size:13px!important;line-height:1.5!important;color:#d4d4d8!important;margin:0 0 12px!important;}' +
+    '#lv-perm-modal .lv-perm-tips{background:#0d1017!important;border:1px solid rgba(139,92,246,.32)!important;border-radius:12px!important;padding:10px 12px!important;margin:0 0 14px!important;}' +
+    '#lv-perm-modal .lv-perm-tips ul{margin:0!important;padding-left:16px!important;display:flex!important;flex-direction:column!important;gap:5px!important;}' +
+    '#lv-perm-modal .lv-perm-tips li{font-size:12px!important;line-height:1.42!important;color:#a1a1aa!important;}' +
+    '#lv-perm-modal .lv-perm-status{display:block!important;min-height:16px!important;font-size:12px!important;line-height:1.4!important;color:#c4b5fd!important;margin:0 0 12px!important;}' +
+    '#lv-perm-modal .lv-perm-actions{display:flex!important;flex-direction:column!important;gap:8px!important;}' +
+    '#lv-perm-modal .lv-perm-retry{display:block!important;width:100%!important;min-height:46px!important;padding:10px 16px!important;border-radius:12px!important;border:1px solid rgba(196,181,253,.78)!important;background:linear-gradient(135deg,#7c3aed,#8b5cf6)!important;color:#fff!important;font-size:14.5px!important;font-weight:800!important;cursor:pointer!important;box-shadow:0 8px 22px rgba(124,58,237,.36)!important;}' +
+    '#lv-perm-modal .lv-perm-retry[disabled]{opacity:.7!important;cursor:wait!important;}' +
+    '#lv-perm-modal .lv-perm-close{display:block!important;width:100%!important;min-height:38px!important;padding:8px 14px!important;border-radius:10px!important;border:1px solid rgba(255,255,255,.14)!important;background:#0d1017!important;color:#d4d4d8!important;font-size:13px!important;font-weight:600!important;cursor:pointer!important;}';
 
   function syncDockHeight() {
     var dock = document.getElementById('lv-incall-dock');
@@ -529,18 +552,204 @@
     }
   }
 
+  function isCameraPermissionMessage(raw) {
+    if (!raw) return false;
+    var s = String(raw).toLowerCase();
+    return (
+      s.indexOf('permission access to the camera') !== -1 ||
+      s.indexOf('enable-camera-microphone-permissions') !== -1 ||
+      s.indexOf('mic/camera permissions') !== -1 ||
+      s.indexOf('camera or microphone was denied') !== -1 ||
+      s.indexOf('permiso denegado') !== -1 ||
+      s.indexOf('acceso a la c\u00e1mara o al micr\u00f3fono') !== -1 ||
+      s.indexOf('notallowederror') !== -1
+    );
+  }
+
+  function removeVdoAlertModal() {
+    try {
+      var alerts = document.querySelectorAll('#alertModal, .alertModal');
+      for (var i = 0; i < alerts.length; i++) {
+        if (alerts[i].parentNode) alerts[i].parentNode.removeChild(alerts[i]);
+      }
+      var backs = document.querySelectorAll('#modalBackdrop, .modalBackdrop');
+      for (var j = 0; j < backs.length; j++) {
+        if (backs[j].parentNode) backs[j].parentNode.removeChild(backs[j]);
+      }
+    } catch (e) {}
+  }
+
+  function closePermissionModal() {
+    var m = document.getElementById('lv-perm-modal');
+    if (m && m.parentNode) m.parentNode.removeChild(m);
+  }
+
+  function showPermissionModal() {
+    pendingPermError = false;
+    removeVdoAlertModal();
+    if (document.getElementById('lv-perm-modal')) return;
+
+    var startBtn = document.getElementById('gowebcam');
+    if (startBtn && !startBtn.disabled) return;
+
+    var backdrop = el('div', 'notranslate');
+    backdrop.id = 'lv-perm-modal';
+    backdrop.setAttribute('role', 'dialog');
+    backdrop.setAttribute('aria-modal', 'true');
+    backdrop.setAttribute('translate', 'no');
+
+    var card = el('div', 'lv-perm-card');
+    var brand = el('div', 'lv-perm-brand');
+    var badge = el('span', 'lv-brand-badge', '\u25b6');
+    badge.setAttribute('aria-hidden', 'true');
+    brand.appendChild(badge);
+    brand.appendChild(el('span', '', LLAMADA_BRAND));
+    card.appendChild(brand);
+
+    card.appendChild(el('h2', 'lv-perm-title', 'Permita su c\u00e1mara y micr\u00f3fono'));
+    card.appendChild(
+      el(
+        'p',
+        'lv-perm-desc',
+        'Para entrar en la llamada, el navegador necesita acceso a la c\u00e1mara y al micr\u00f3fono.'
+      )
+    );
+
+    var tips = el('div', 'lv-perm-tips');
+    var ul = el('ul');
+    ul.appendChild(
+      el(
+        'li',
+        '',
+        'Si los bloque\u00f3 antes, toque el \u00edcono de ajustes junto a la direcci\u00f3n y active C\u00e1mara y Micr\u00f3fono en Permitir.'
+      )
+    );
+    ul.appendChild(
+      el(
+        'li',
+        '',
+        'Si otra pesta\u00f1a o app est\u00e1 usando la c\u00e1mara, ci\u00e9rrela y vuelva a intentar.'
+      )
+    );
+    ul.appendChild(
+      el(
+        'li',
+        '',
+        'Cuando el navegador pregunte, elija Permitir mientras se visita el sitio.'
+      )
+    );
+    tips.appendChild(ul);
+    card.appendChild(tips);
+
+    var status = el('p', 'lv-perm-status', '');
+    card.appendChild(status);
+
+    var actions = el('div', 'lv-perm-actions');
+    var retryBtn = el('button', 'lv-perm-retry', 'Permitir / Reintentar c\u00e1mara');
+    retryBtn.type = 'button';
+    retryBtn.addEventListener('click', function () {
+      retryBtn.disabled = true;
+      status.textContent = 'Solicitando acceso a c\u00e1mara y micr\u00f3fono...';
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        retryBtn.disabled = false;
+        status.textContent = 'Su navegador no permite acceso a la c\u00e1mara desde aqu\u00ed.';
+        return;
+      }
+      navigator.mediaDevices
+        .getUserMedia({ video: true, audio: true })
+        .then(function (stream) {
+          try {
+            var tracks = stream.getTracks();
+            for (var i = 0; i < tracks.length; i++) tracks[i].stop();
+          } catch (e) {}
+          closePermissionModal();
+          var permBtn = document.getElementById('getPermissions');
+          if (permBtn && permBtn.offsetParent !== null) {
+            permBtn.click();
+          } else {
+            window.location.reload();
+          }
+        })
+        .catch(function (err) {
+          retryBtn.disabled = false;
+          var name = err && err.name ? String(err.name) : '';
+          if (name === 'NotReadableError' || name === 'TrackStartError') {
+            status.textContent = 'La c\u00e1mara est\u00e1 en uso por otra pesta\u00f1a o app. Ci\u00e9rrela y toque reintentar.';
+          } else {
+            status.textContent = 'El navegador sigue bloqueando el acceso. Act\u00edvelo en los ajustes junto a la direcci\u00f3n y pulse reintentar.';
+          }
+        });
+    });
+    actions.appendChild(retryBtn);
+
+    var closeBtn = el('button', 'lv-perm-close', 'Cerrar');
+    closeBtn.type = 'button';
+    closeBtn.addEventListener('click', closePermissionModal);
+    actions.appendChild(closeBtn);
+
+    card.appendChild(actions);
+    backdrop.appendChild(card);
+    backdrop.addEventListener('click', function (ev) {
+      if (ev.target === backdrop) closePermissionModal();
+    });
+    document.body.appendChild(backdrop);
+  }
+
+  function handleCameraPermissionDenied() {
+    removeVdoAlertModal();
+    if (currentStage === 'welcome') {
+      pendingPermError = true;
+      return;
+    }
+    showPermissionModal();
+  }
+
+  function hookWarnUser() {
+    if (warnHookInstalled) return;
+    if (typeof window.warnUser !== 'function') return;
+    warnHookInstalled = true;
+    var originalWarnUser = window.warnUser;
+    window.warnUser = function (message, timeout, sanitize, modalID) {
+      if (isCameraPermissionMessage(message)) {
+        handleCameraPermissionDenied();
+        return;
+      }
+      return originalWarnUser.apply(this, arguments);
+    };
+  }
+
+  function watchForVdoModals() {
+    var check = function () {
+      var msgs = document.querySelectorAll('#alertModalMessage, .alertModalMessage, .alertModalInner');
+      for (var i = 0; i < msgs.length; i++) {
+        if (isCameraPermissionMessage(msgs[i].textContent || msgs[i].innerHTML || '')) {
+          handleCameraPermissionDenied();
+          return;
+        }
+      }
+    };
+    var modalObs = new MutationObserver(function () {
+      hookWarnUser();
+      check();
+    });
+    modalObs.observe(document.documentElement, { childList: true, subtree: true });
+    setTimeout(check, 200);
+    setTimeout(check, 1000);
+  }
+
   function maybeHidePrecallGuide() {
     var guide = document.getElementById('lv-precall-guide');
-    if (!guide) return;
     var startBtn = document.getElementById('gowebcam');
     if (startBtn && !startBtn.disabled) {
-      guide.style.setProperty('display', 'none', 'important');
+      if (guide) guide.style.setProperty('display', 'none', 'important');
+      closePermissionModal();
     }
   }
 
   function enterPrecallStage() {
     currentStage = 'precall';
     injectStyles();
+    hookWarnUser();
     document.body.classList.add('lv-stage-precall');
     document.body.classList.remove('lv-in-call');
     document.body.classList.remove('whitetheme');
@@ -550,6 +759,14 @@
     buildDock();
     translateSetupLabels();
     maybeHidePrecallGuide();
+    if (pendingPermError) {
+      setTimeout(function () {
+        var startBtn = document.getElementById('gowebcam');
+        if (!startBtn || startBtn.disabled) {
+          showPermissionModal();
+        }
+      }, 200);
+    }
     setTimeout(translateSetupLabels, 300);
     setTimeout(maybeHidePrecallGuide, 400);
     setTimeout(translateSetupLabels, 1000);
@@ -671,10 +888,14 @@
     document.documentElement.classList.add('lv-guest-mode');
     if (document.body) document.body.classList.remove('whitetheme');
     preventAutoTranslate();
+    injectStyles();
+    hookWarnUser();
+    watchForVdoModals();
     document.title = LLAMADA_BRAND;
     buildWelcomeOverlay();
     window.addEventListener('load', function () {
       injectStyles();
+      hookWarnUser();
       if (currentStage === 'precall') translateSetupLabels();
     });
   }
