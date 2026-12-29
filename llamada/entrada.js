@@ -18,6 +18,30 @@
   var dockObserver = null;
   var pendingPermError = false;
   var warnHookInstalled = false;
+  var FIREBASE_CONFIG = {
+    projectId: 'company-aloe-m07pf',
+    appId: '1:976753585974:web:09af3437bb3efcfc74cd97',
+    apiKey: 'AIzaSyDQ9Fp30IytqX8ci8W4664yeYUJVC4RJCU',
+    authDomain: 'company-aloe-m07pf.firebaseapp.com',
+    storageBucket: 'company-aloe-m07pf.firebasestorage.app',
+    messagingSenderId: '976753585974',
+  };
+  var FIRESTORE_DB_ID = 'ai-studio-appenblanco-5eb59e86-c0b0-4b4b-858a-157727c5426e';
+  var STREAM_ID_RE = /^[a-zA-Z0-9_-]{12,64}$/;
+  var chatBridge = {
+    ready: false,
+    sessionExists: false,
+    loading: false,
+    sending: false,
+    db: null,
+    fsMod: null,
+    streamId: '',
+    guestName: 'Invitado',
+    lastSentId: '',
+    lastSentText: '',
+    unsubSession: null,
+    unsubMessages: null,
+  };
 
   var EMBEDDED_CSS =
     ':root{--lv-bg:#0b0d11;--lv-surface:#13161c;--lv-surface-2:#0d1017;--lv-dock-h:145px;--lv-font:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;}' +
@@ -109,7 +133,22 @@
     '#lv-perm-modal .lv-perm-actions{display:flex!important;flex-direction:column!important;gap:8px!important;}' +
     '#lv-perm-modal .lv-perm-retry{display:block!important;width:100%!important;min-height:46px!important;padding:10px 16px!important;border-radius:12px!important;border:1px solid rgba(196,181,253,.78)!important;background:linear-gradient(135deg,#7c3aed,#8b5cf6)!important;color:#fff!important;font-size:14.5px!important;font-weight:800!important;cursor:pointer!important;box-shadow:0 8px 22px rgba(124,58,237,.36)!important;}' +
     '#lv-perm-modal .lv-perm-retry[disabled]{opacity:.7!important;cursor:wait!important;}' +
-    '#lv-perm-modal .lv-perm-close{display:block!important;width:100%!important;min-height:38px!important;padding:8px 14px!important;border-radius:10px!important;border:1px solid rgba(255,255,255,.14)!important;background:#0d1017!important;color:#d4d4d8!important;font-size:13px!important;font-weight:600!important;cursor:pointer!important;}';
+    '#lv-perm-modal .lv-perm-close{display:block!important;width:100%!important;min-height:38px!important;padding:8px 14px!important;border-radius:10px!important;border:1px solid rgba(255,255,255,.14)!important;background:#0d1017!important;color:#d4d4d8!important;font-size:13px!important;font-weight:600!important;cursor:pointer!important;}' +
+    '.lv-chat-box{width:100%!important;display:flex!important;flex-direction:column!important;gap:5px!important;margin:2px 0!important;padding:8px 9px!important;border-radius:12px!important;background:#0d1017!important;border:1px solid rgba(139,92,246,.36)!important;}' +
+    '.lv-chat-title{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;margin:0!important;font-size:11px!important;font-weight:700!important;color:#ddd6fe!important;}' +
+    '.lv-studio-reply{display:flex!important;flex-direction:column!important;gap:2px!important;padding:6px 8px!important;border-radius:9px!important;background:rgba(124,58,237,.18)!important;border:1px solid rgba(167,139,250,.5)!important;color:#f4f4f5!important;font-size:11.5px!important;line-height:1.35!important;word-break:break-word!important;}' +
+    '.lv-studio-reply-label{font-size:10px!important;font-weight:800!important;text-transform:uppercase!important;letter-spacing:.06em!important;color:#c4b5fd!important;}' +
+    '.lv-chat-row{display:flex!important;flex-direction:row!important;align-items:center!important;gap:6px!important;width:100%!important;}' +
+    '.lv-chat-input{flex:1 1 auto!important;min-width:0!important;height:36px!important;padding:0 11px!important;margin:0!important;border-radius:9px!important;background:#13161c!important;background-color:#13161c!important;border:1px solid rgba(139,92,246,.45)!important;color:#f4f4f5!important;font-family:var(--lv-font)!important;font-size:12.5px!important;outline:none!important;}' +
+    '.lv-chat-input::placeholder{color:#71717a!important;}' +
+    '.lv-chat-input:focus{border-color:#c4b5fd!important;box-shadow:0 0 0 2px rgba(139,92,246,.25)!important;}' +
+    '.lv-chat-send{flex:0 0 auto!important;height:36px!important;padding:0 14px!important;margin:0!important;border-radius:9px!important;background:linear-gradient(135deg,#7c3aed,#8b5cf6)!important;border:1px solid rgba(196,181,253,.72)!important;color:#fff!important;font-family:var(--lv-font)!important;font-size:12.5px!important;font-weight:700!important;cursor:pointer!important;white-space:nowrap!important;}' +
+    '.lv-chat-send[disabled]{opacity:.55!important;cursor:not-allowed!important;}' +
+    '.lv-chat-receipt{display:flex!important;flex-direction:row!important;align-items:baseline!important;justify-content:space-between!important;gap:8px!important;padding:2px 2px 0!important;font-size:11px!important;line-height:1.35!important;}' +
+    '.lv-chat-receipt-text{color:#e4e4e7!important;font-weight:500!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;max-width:52%!important;}' +
+    '.lv-chat-receipt-status{color:#a1a1aa!important;font-weight:600!important;white-space:nowrap!important;text-align:right!important;}' +
+    '.lv-chat-receipt-status.lv-acked{color:#34d399!important;}' +
+    '.lv-chat-receipt-status.lv-err{color:#fda4af!important;}';
 
   function syncDockHeight() {
     var dock = document.getElementById('lv-incall-dock');
@@ -378,6 +417,57 @@
       )
     );
 
+    var chatBox = el('div', 'lv-chat-box lv-incall-only');
+    chatBox.id = 'lv-chat-box';
+
+    var chatTitle = el('p', 'lv-chat-title', 'Escribir al estudio');
+    chatBox.appendChild(chatTitle);
+
+    var studioReplyBox = el('div', 'lv-studio-reply lv-hidden');
+    studioReplyBox.id = 'lv-studio-reply';
+    var studioReplyLabel = el('span', 'lv-studio-reply-label', 'Estudio');
+    var studioReplyText = el('span', '');
+    studioReplyText.id = 'lv-studio-reply-text';
+    studioReplyBox.appendChild(studioReplyLabel);
+    studioReplyBox.appendChild(studioReplyText);
+    chatBox.appendChild(studioReplyBox);
+
+    var chatRow = el('div', 'lv-chat-row');
+    var chatInput = document.createElement('input');
+    chatInput.type = 'text';
+    chatInput.id = 'lv-chat-input';
+    chatInput.className = 'lv-chat-input';
+    chatInput.maxLength = 500;
+    chatInput.placeholder = 'Un mensaje para el estudio';
+    chatInput.setAttribute('autocomplete', 'off');
+    chatInput.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        sendGuestChatMessage();
+      }
+    });
+
+    var chatSend = el('button', 'lv-chat-send', 'Enviar');
+    chatSend.type = 'button';
+    chatSend.id = 'lv-chat-send';
+    chatSend.addEventListener('click', sendGuestChatMessage);
+
+    chatRow.appendChild(chatInput);
+    chatRow.appendChild(chatSend);
+    chatBox.appendChild(chatRow);
+
+    var receiptRow = el('div', 'lv-chat-receipt lv-hidden');
+    receiptRow.id = 'lv-chat-receipt';
+    var receiptText = el('span', 'lv-chat-receipt-text', '');
+    receiptText.id = 'lv-chat-receipt-text';
+    var receiptStatus = el('span', 'lv-chat-receipt-status', '');
+    receiptStatus.id = 'lv-chat-receipt-status';
+    receiptRow.appendChild(receiptText);
+    receiptRow.appendChild(receiptStatus);
+    chatBox.appendChild(receiptRow);
+
+    inner.appendChild(chatBox);
+
     var fsBtn = el('button', 'lv-fullscreen-wide', 'Pantalla completa');
     fsBtn.type = 'button';
     fsBtn.addEventListener('click', function () {
@@ -427,6 +517,186 @@
     }
   }
 
+  function renderChatReceipt(msgText, statusText, mode) {
+    var row = document.getElementById('lv-chat-receipt');
+    var tEl = document.getElementById('lv-chat-receipt-text');
+    var sEl = document.getElementById('lv-chat-receipt-status');
+    if (!row || !tEl || !sEl) return;
+    if (!msgText && !statusText) {
+      row.classList.add('lv-hidden');
+      syncDockHeight();
+      return;
+    }
+    row.classList.remove('lv-hidden');
+    tEl.textContent = msgText || '';
+    sEl.textContent = statusText || '';
+    sEl.className =
+      'lv-chat-receipt-status' +
+      (mode === 'acked' ? ' lv-acked' : mode === 'err' ? ' lv-err' : '');
+    syncDockHeight();
+  }
+
+  function renderStudioReply(text) {
+    var box = document.getElementById('lv-studio-reply');
+    var tEl = document.getElementById('lv-studio-reply-text');
+    if (!box || !tEl) return;
+    if (!text) {
+      box.classList.add('lv-hidden');
+      syncDockHeight();
+      return;
+    }
+    tEl.textContent = text;
+    box.classList.remove('lv-hidden');
+    syncDockHeight();
+  }
+
+  function attachMessagesListener() {
+    if (chatBridge.unsubMessages || !chatBridge.db || !chatBridge.fsMod || !chatBridge.sessionExists) {
+      return;
+    }
+    var fs = chatBridge.fsMod;
+    var q = fs.query(
+      fs.collection(chatBridge.db, 'calls', chatBridge.streamId, 'messages'),
+      fs.orderBy('createdAt', 'desc'),
+      fs.limit(25)
+    );
+    chatBridge.unsubMessages = fs.onSnapshot(
+      q,
+      function (snap) {
+        var latestGuest = null;
+        var latestStudio = null;
+        for (var i = 0; i < snap.docs.length; i++) {
+          var d = snap.docs[i];
+          var data = d.data() || {};
+          if (!latestGuest && data.sender === 'guest') {
+            latestGuest = {
+              id: d.id,
+              text: typeof data.text === 'string' ? data.text : '',
+              ackByStudio: Boolean(data.ackByStudio),
+            };
+          }
+          if (!latestStudio && data.sender === 'studio') {
+            latestStudio = {
+              id: d.id,
+              text: typeof data.text === 'string' ? data.text : '',
+            };
+          }
+          if (latestGuest && latestStudio) break;
+        }
+        if (latestStudio && latestStudio.text) {
+          renderStudioReply(latestStudio.text);
+        }
+        if (latestGuest && (chatBridge.lastSentId === latestGuest.id || !chatBridge.lastSentId)) {
+          chatBridge.lastSentId = latestGuest.id;
+          chatBridge.lastSentText = latestGuest.text;
+          if (latestGuest.ackByStudio) {
+            renderChatReceipt(latestGuest.text, 'El estudio lo recibi\u00f3', 'acked');
+          } else {
+            renderChatReceipt(latestGuest.text, 'Enviado \u00b7 esperando...', 'pending');
+          }
+        }
+      },
+      function () {
+        chatBridge.unsubMessages = null;
+      }
+    );
+  }
+
+  function initChatBridge() {
+    if (chatBridge.loading || chatBridge.ready) return;
+    var streamId = getParam('push');
+    if (!STREAM_ID_RE.test(streamId)) return;
+    chatBridge.streamId = streamId;
+    chatBridge.guestName = sanitizeLabel(getParam('label'));
+    chatBridge.loading = true;
+
+    Promise.all([
+      import('https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js'),
+      import('https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js'),
+    ])
+      .then(function (mods) {
+        var appMod = mods[0];
+        var fsMod = mods[1];
+        var app = appMod.getApps && appMod.getApps().length > 0
+          ? appMod.getApps()[0]
+          : appMod.initializeApp(FIREBASE_CONFIG);
+        var db = fsMod.getFirestore(app, FIRESTORE_DB_ID);
+        chatBridge.db = db;
+        chatBridge.fsMod = fsMod;
+        chatBridge.ready = true;
+        chatBridge.loading = false;
+
+        var callDocRef = fsMod.doc(db, 'calls', streamId);
+        chatBridge.unsubSession = fsMod.onSnapshot(
+          callDocRef,
+          function (docSnap) {
+            if (docSnap.exists()) {
+              var data = docSnap.data() || {};
+              chatBridge.sessionExists = true;
+              if (typeof data.tally === 'string') {
+                setTallyState(data.tally);
+              }
+              attachMessagesListener();
+            } else {
+              chatBridge.sessionExists = false;
+            }
+          },
+          function () {
+            chatBridge.sessionExists = false;
+          }
+        );
+      })
+      .catch(function () {
+        chatBridge.loading = false;
+      });
+  }
+
+  function sendGuestChatMessage() {
+    var input = document.getElementById('lv-chat-input');
+    var btn = document.getElementById('lv-chat-send');
+    if (!input || !btn || chatBridge.sending) return;
+    var raw = (input.value || '').replace(/\r\n/g, '\n').trim().slice(0, 500);
+    if (!raw) return;
+
+    if (!chatBridge.ready || !chatBridge.db || !chatBridge.fsMod) {
+      initChatBridge();
+      renderChatReceipt(raw, 'Conectando con el estudio...', 'pending');
+      return;
+    }
+
+    if (!chatBridge.sessionExists) {
+      renderChatReceipt(raw, 'El estudio a\u00fan no est\u00e1 conectado', 'err');
+      return;
+    }
+
+    var fs = chatBridge.fsMod;
+    chatBridge.sending = true;
+    btn.disabled = true;
+    renderChatReceipt(raw, 'Enviando...', 'pending');
+
+    fs.addDoc(fs.collection(chatBridge.db, 'calls', chatBridge.streamId, 'messages'), {
+      sender: 'guest',
+      text: raw,
+      guestName: chatBridge.guestName || 'Invitado',
+      ackByStudio: false,
+      createdAt: fs.serverTimestamp(),
+    })
+      .then(function (docRef) {
+        chatBridge.lastSentId = docRef.id;
+        chatBridge.lastSentText = raw;
+        chatBridge.sending = false;
+        btn.disabled = false;
+        input.value = '';
+        renderChatReceipt(raw, 'Enviado \u00b7 esperando...', 'pending');
+        attachMessagesListener();
+      })
+      .catch(function () {
+        chatBridge.sending = false;
+        btn.disabled = false;
+        renderChatReceipt(raw, 'No se pudo enviar. Intente de nuevo.', 'err');
+      });
+  }
+
   function enterInCallStage() {
     if (currentStage === 'incall') return;
     currentStage = 'incall';
@@ -440,6 +710,7 @@
     if (dock) dock.classList.remove('lv-compact');
 
     setTallyState('waiting');
+    initChatBridge();
     syncDockHeight();
     setTimeout(syncDockHeight, 120);
     setTimeout(syncPillsFromVdo, 400);

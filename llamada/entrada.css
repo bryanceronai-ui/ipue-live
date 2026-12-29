@@ -955,3 +955,139 @@ html.lv-guest-mode .modalClose:hover {
   font-weight: 600 !important;
   cursor: pointer !important;
 }
+
+/* Chat en tiempo real con el estudio (Escribir al estudio + El estudio lo recibio) */
+.lv-chat-box {
+  width: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 5px !important;
+  margin: 2px 0 2px 0 !important;
+  padding: 8px 9px !important;
+  border-radius: 12px !important;
+  background: #0d1017 !important;
+  border: 1px solid rgba(139, 92, 246, 0.36) !important;
+}
+
+.lv-chat-title {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  margin: 0 !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  color: #ddd6fe !important;
+}
+
+.lv-studio-reply {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+  padding: 6px 8px !important;
+  border-radius: 9px !important;
+  background: rgba(124, 58, 237, 0.18) !important;
+  border: 1px solid rgba(167, 139, 250, 0.5) !important;
+  color: #f4f4f5 !important;
+  font-size: 11.5px !important;
+  line-height: 1.35 !important;
+  word-break: break-word !important;
+}
+
+.lv-studio-reply-label {
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.06em !important;
+  color: #c4b5fd !important;
+}
+
+.lv-chat-row {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 6px !important;
+  width: 100% !important;
+}
+
+.lv-chat-input {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  height: 36px !important;
+  padding: 0 11px !important;
+  margin: 0 !important;
+  border-radius: 9px !important;
+  background: #13161c !important;
+  background-color: #13161c !important;
+  border: 1px solid rgba(139, 92, 246, 0.45) !important;
+  color: #f4f4f5 !important;
+  font-family: var(--lv-font) !important;
+  font-size: 12.5px !important;
+  outline: none !important;
+}
+
+.lv-chat-input::placeholder {
+  color: #71717a !important;
+}
+
+.lv-chat-input:focus {
+  border-color: #c4b5fd !important;
+  box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.25) !important;
+}
+
+.lv-chat-send {
+  flex: 0 0 auto !important;
+  height: 36px !important;
+  padding: 0 14px !important;
+  margin: 0 !important;
+  border-radius: 9px !important;
+  background: linear-gradient(135deg, #7c3aed, #8b5cf6) !important;
+  border: 1px solid rgba(196, 181, 253, 0.72) !important;
+  color: #ffffff !important;
+  font-family: var(--lv-font) !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+}
+
+.lv-chat-send[disabled] {
+  opacity: 0.55 !important;
+  cursor: not-allowed !important;
+}
+
+.lv-chat-receipt {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: baseline !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  padding: 2px 2px 0 2px !important;
+  font-size: 11px !important;
+  line-height: 1.35 !important;
+}
+
+.lv-chat-receipt-text {
+  color: #e4e4e7 !important;
+  font-weight: 500 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  max-width: 52% !important;
+}
+
+.lv-chat-receipt-status {
+  color: #a1a1aa !important;
+  font-weight: 600 !important;
+  white-space: nowrap !important;
+  text-align: right !important;
+}
+
+.lv-chat-receipt-status.lv-acked {
+  color: #34d399 !important;
+}
+
+.lv-chat-receipt-status.lv-err {
+  color: #fda4af !important;
+}
+
