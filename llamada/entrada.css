@@ -1091,3 +1091,52 @@ html.lv-guest-mode .modalClose:hover {
   color: #fda4af !important;
 }
 
+/* Cortina oscura cuando la interprete o invitado oculta su camara */
+#lv-cam-privacy-veil {
+  position: fixed !important;
+  top: 56px !important;
+  left: 12px !important;
+  right: 12px !important;
+  bottom: calc(var(--lv-dock-h, 190px) + 66px) !important;
+  z-index: 2147483420 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  padding: 20px !important;
+  border-radius: 16px !important;
+  background: rgba(11, 13, 17, 0.94) !important;
+  border: 1px solid rgba(251, 191, 36, 0.45) !important;
+  text-align: center !important;
+  pointer-events: none !important;
+  box-sizing: border-box !important;
+  font-family: var(--lv-font) !important;
+}
+
+#lv-cam-privacy-veil.lv-hidden {
+  display: none !important;
+}
+
+#lv-cam-privacy-veil .lv-veil-title {
+  margin: 0 !important;
+  font-size: 18px !important;
+  font-weight: 800 !important;
+  color: #fef3c7 !important;
+}
+
+#lv-cam-privacy-veil .lv-veil-desc {
+  margin: 0 !important;
+  max-width: 300px !important;
+  font-size: 12.5px !important;
+  line-height: 1.45 !important;
+  color: #d4d4d8 !important;
+}
+
+.lv-state-pill.lv-cam-hidden {
+  background: rgba(245, 158, 11, 0.2) !important;
+  border-color: #fbbf24 !important;
+  color: #fef3c7 !important;
+}
+
+

@@ -18,6 +18,7 @@
   var dockObserver = null;
   var pendingPermError = false;
   var warnHookInstalled = false;
+  var camHiddenByUser = false;
   var FIREBASE_CONFIG = {
     projectId: 'company-aloe-m07pf',
     appId: '1:976753585974:web:09af3437bb3efcfc74cd97',
@@ -148,7 +149,12 @@
     '.lv-chat-receipt-text{color:#e4e4e7!important;font-weight:500!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;max-width:52%!important;}' +
     '.lv-chat-receipt-status{color:#a1a1aa!important;font-weight:600!important;white-space:nowrap!important;text-align:right!important;}' +
     '.lv-chat-receipt-status.lv-acked{color:#34d399!important;}' +
-    '.lv-chat-receipt-status.lv-err{color:#fda4af!important;}';
+    '.lv-chat-receipt-status.lv-err{color:#fda4af!important;}' +
+    '#lv-cam-privacy-veil{position:fixed!important;top:56px!important;left:12px!important;right:12px!important;bottom:calc(var(--lv-dock-h,190px) + 66px)!important;z-index:2147483420!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:8px!important;padding:20px!important;border-radius:16px!important;background:rgba(11,13,17,.94)!important;border:1px solid rgba(251,191,36,.45)!important;text-align:center!important;pointer-events:none!important;box-sizing:border-box!important;font-family:var(--lv-font)!important;}' +
+    '#lv-cam-privacy-veil.lv-hidden{display:none!important;}' +
+    '#lv-cam-privacy-veil .lv-veil-title{margin:0!important;font-size:18px!important;font-weight:800!important;color:#fef3c7!important;}' +
+    '#lv-cam-privacy-veil .lv-veil-desc{margin:0!important;max-width:300px!important;font-size:12.5px!important;line-height:1.45!important;color:#d4d4d8!important;}' +
+    '.lv-state-pill.lv-cam-hidden{background:rgba(245,158,11,.2)!important;border-color:#fbbf24!important;color:#fef3c7!important;}';
 
   function syncDockHeight() {
     var dock = document.getElementById('lv-incall-dock');
@@ -379,18 +385,75 @@
       )
     );
 
-    var camOn = true;
+    var isInterpreterRole = getParam('role') === 'interpreter';
     var micOn = true;
 
+    function ensurePrivacyVeil() {
+      var veil = document.getElementById('lv-cam-privacy-veil');
+      if (!veil) {
+        veil = el('div', 'notranslate lv-hidden');
+        veil.id = 'lv-cam-privacy-veil';
+        veil.setAttribute('translate', 'no');
+        veil.appendChild(el('p', 'lv-veil-title', 'C\u00e1mara oculta'));
+        veil.appendChild(
+          el(
+            'p',
+            'lv-veil-desc',
+            'Su video est\u00e1 tapado. Toque "Activar c\u00e1mara" cuando desee volver a mostrarse.'
+          )
+        );
+        document.body.appendChild(veil);
+      }
+      return veil;
+    }
+
+    function applyCameraPrivacy(hidden) {
+      camHiddenByUser = Boolean(hidden);
+      var veil = ensurePrivacyVeil();
+      veil.classList.toggle('lv-hidden', !camHiddenByUser);
+
+      var videos = document.querySelectorAll('video');
+      for (var i = 0; i < videos.length; i++) {
+        var v = videos[i];
+        var isLocal =
+          v.id === 'previewWebcam' ||
+          v.muted === true ||
+          v.classList.contains('localvideo') ||
+          v.getAttribute('data-local') === 'true';
+        if (!isLocal || !v.srcObject || typeof v.srcObject.getVideoTracks !== 'function') {
+          continue;
+        }
+        var tracks = v.srcObject.getVideoTracks();
+        for (var j = 0; j < tracks.length; j++) {
+          try {
+            tracks[j].enabled = !camHiddenByUser;
+          } catch (_) {}
+        }
+      }
+
+      var pill = document.getElementById('lv-cam-pill');
+      if (pill) {
+        pill.textContent = camHiddenByUser ? 'Activar c\u00e1mara' : 'Ocultar c\u00e1mara';
+        pill.classList.toggle('lv-cam-hidden', camHiddenByUser);
+      }
+    }
+
     var pillsRow = el('div', 'lv-state-pills lv-incall-only');
-    var camPill = el('button', 'lv-state-pill', 'C\u00e1mara encendida');
+    var camPill = el('button', 'lv-state-pill', 'Ocultar c\u00e1mara');
     camPill.type = 'button';
     camPill.id = 'lv-cam-pill';
     camPill.addEventListener('click', function () {
-      if (!clickVdoButton('#mutevideobutton, #videomute, #toggleCameraButton, [data-action="video"]')) {
-        camOn = !camOn;
-        camPill.textContent = camOn ? 'C\u00e1mara encendida' : 'C\u00e1mara apagada';
-        camPill.classList.toggle('lv-off', !camOn);
+      var nextHidden = !camHiddenByUser;
+      applyCameraPrivacy(nextHidden);
+      var vdoBtn = document.querySelector('#mutevideobutton, #videomute, #toggleCameraButton, [data-action="video"]');
+      if (vdoBtn && typeof vdoBtn.click === 'function') {
+        var alreadyMuted =
+          vdoBtn.classList.contains('red') ||
+          vdoBtn.classList.contains('muted') ||
+          vdoBtn.getAttribute('aria-pressed') === 'true';
+        if (alreadyMuted !== nextHidden) {
+          vdoBtn.click();
+        }
       }
     });
 
@@ -406,14 +469,18 @@
     });
 
     pillsRow.appendChild(camPill);
-    pillsRow.appendChild(micPill);
+    if (!isInterpreterRole) {
+      pillsRow.appendChild(micPill);
+    }
     inner.appendChild(pillsRow);
 
     inner.appendChild(
       el(
         'p',
         'lv-state-caption lv-incall-only',
-        'El estudio puede encenderlos y apagarlos'
+        isInterpreterRole
+          ? 'Modo int\u00e9rprete \u00b7 sin micr\u00f3fono al aire \u00b7 toque Ocultar c\u00e1mara cuando necesite'
+          : 'El estudio puede encenderlos y apagarlos'
       )
     );
 
@@ -512,8 +579,11 @@
         camBtn.classList.contains('red') ||
         camBtn.classList.contains('muted') ||
         camBtn.getAttribute('aria-pressed') === 'true';
-      camPill.textContent = camMuted ? 'C\u00e1mara apagada' : 'C\u00e1mara encendida';
-      camPill.classList.toggle('lv-off', camMuted);
+      var isHidden = camHiddenByUser || camMuted;
+      camPill.textContent = isHidden ? 'Activar c\u00e1mara' : 'Ocultar c\u00e1mara';
+      camPill.classList.toggle('lv-cam-hidden', isHidden);
+      var veil = document.getElementById('lv-cam-privacy-veil');
+      if (veil) veil.classList.toggle('lv-hidden', !isHidden);
     }
   }
 
